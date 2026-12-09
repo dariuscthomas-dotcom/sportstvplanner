@@ -388,18 +388,40 @@
     }
     .box-btn:hover { text-decoration: underline; }
 
-    /* Expandable Box Score & Team Stats Drawer */
+    /* Expandable Box Score & Player Stats Drawer */
     .box-drawer {
       display: none;
       background: var(--bg);
       border: 1px solid var(--border);
-      border-radius: 7px;
+      border-radius: 8px;
       padding: 10px;
       font-size: 0.79rem;
       color: #cbd5e1;
       line-height: 1.45;
     }
     .box-drawer.open { display: block; }
+    .drawer-tabs {
+      display: flex;
+      gap: 5px;
+      margin-bottom: 9px;
+      padding-bottom: 7px;
+      border-bottom: 1px solid #1e2430;
+    }
+    .drawer-tab {
+      padding: 3px 8px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 0.7rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .drawer-tab.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
     .wp-bar-wrap { margin-bottom: 10px; }
     .wp-labels {
       display: flex;
@@ -448,6 +470,40 @@
     .team-stats-table th:nth-child(2) { text-align: center; color: var(--muted); }
     .team-stats-table td:nth-child(3),
     .team-stats-table th:nth-child(3) { text-align: right; }
+
+    .player-table-wrap {
+      overflow-x: auto;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+    .player-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.73rem;
+      white-space: nowrap;
+    }
+    .player-table th {
+      position: sticky;
+      top: 0;
+      background: var(--surface);
+      color: var(--muted);
+      font-weight: 700;
+      padding: 4px 6px;
+      border-bottom: 1px solid var(--border);
+      text-align: right;
+    }
+    .player-table th:first-child { text-align: left; }
+    .player-table td {
+      padding: 4px 6px;
+      border-bottom: 1px solid #161b24;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    .player-table td:first-child {
+      text-align: left;
+      font-weight: 600;
+      color: var(--text);
+    }
 
     /* Tab 3: Core Teams & Standings */
     .attending-banner {
@@ -607,7 +663,6 @@
 
   <!-- TAB 1: TONIGHT'S TV GUIDE -->
   <main id="view-guide">
-    <!-- Auto-Surfaced Live & Close Banner -->
     <section class="crunch-banner" id="crunch-banner">
       <div class="crunch-banner-head">
         <span>Live & Close Right Now (Crunch Time)</span>
@@ -655,7 +710,6 @@
   </main>
 
   <script>
-    // Priority order: My Teams pinned first, then NFL (1) -> NBA (2) -> NCAAF (3) -> Hurricanes NHL (4)
     const LEAGUE_PRIORITY = { NFL: 1, NBA: 2, NCAAF: 3, NHL: 4 };
     const CORE_TEAMS = [
       { key: "MIN_NFL", sport: "football", league: "nfl", leagueLabel: "NFL", id: "16", abbr: "MIN", name: "Minnesota Vikings", divKeyword: "NFC North" },
@@ -700,12 +754,13 @@
     let state = {
       activeTab: "guide",
       guideFilter: "all",
-      dateMode: "single", // "single" or "week"
+      dateMode: "single",
       dateOffset: 0,
       games: [],
       tvSlots: JSON.parse(localStorage.getItem("darius_tv_slots_v1") || "[null, null, null]"),
       attending: JSON.parse(localStorage.getItem("darius_attending_v1") || JSON.stringify(DEFAULT_ATTENDING)),
       summaryCache: {},
+      drawerTab: {},
       hubLoaded: false
     };
 
@@ -1207,7 +1262,7 @@
             </tr>
           `);
         }
-        if (rows.length >= 5) break;
+        if (rows.length >= 6) break;
       }
 
       if (!rows.length) return "";
@@ -1220,6 +1275,118 @@
       `;
     }
 
+    function extractPlayerTableHtml(data, teamAbbr) {
+      const playersGroups = data.boxscore?.players || [];
+      const group = playersGroups.find(g => g.team?.abbreviation === teamAbbr);
+      const statBlock = (group?.statistics || [])[0];
+      if (!statBlock) return `<div class="empty-state" style="padding:14px;">Individual player stats not available yet.</div>`;
+
+      const rawLabels = statBlock.labels || [];
+      const athletes = statBlock.athletes || [];
+      if (!athletes.length) return `<div class="empty-state" style="padding:14px;">No active player lines recorded.</div>`;
+
+      const keepCount = Math.min(rawLabels.length, 8);
+      const headers = rawLabels.slice(0, keepCount);
+
+      const rows = athletes
+        .filter(a => !a.didNotPlay && (a.stats || []).length)
+        .map(a => {
+          const name = a.athlete?.shortName || a.athlete?.displayName || "Player";
+          const vals = (a.stats || []).slice(0, keepCount);
+          const cells = vals.map(v => `<td>${v}</td>`).join("");
+          return `<tr><td>${name}</td>${cells}</tr>`;
+        })
+        .join("");
+
+      if (!rows) return `<div class="empty-state" style="padding:14px;">No active player lines recorded.</div>`;
+
+      return `
+        <div class="player-table-wrap">
+          <table class="player-table">
+            <thead>
+              <tr>
+                <th>Player</th>
+                ${headers.map(h => `<th>${h}</th>`).join("")}
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function renderDrawerBody(eventId) {
+      const drawer = document.getElementById(`box-${eventId}`);
+      const data = state.summaryCache[eventId];
+      const gameObj = state.games.find(x => x.id === eventId);
+      if (!drawer || !data) return;
+
+      const awayLbl = gameObj ? gameObj.away.abbr : "Away";
+      const homeLbl = gameObj ? gameObj.home.abbr : "Home";
+      const activeSubTab = state.drawerTab[eventId] || "overview";
+
+      const tabsHtml = `
+        <div class="drawer-tabs">
+          <button class="drawer-tab ${activeSubTab === "overview" ? "active" : ""}" onclick="setDrawerTab('${eventId}', 'overview')">Overview</button>
+          <button class="drawer-tab ${activeSubTab === "away" ? "active" : ""}" onclick="setDrawerTab('${eventId}', 'away')">${awayLbl} Players</button>
+          <button class="drawer-tab ${activeSubTab === "home" ? "active" : ""}" onclick="setDrawerTab('${eventId}', 'home')">${homeLbl} Players</button>
+        </div>
+      `;
+
+      if (activeSubTab === "away") {
+        drawer.innerHTML = tabsHtml + extractPlayerTableHtml(data, awayLbl);
+        return;
+      }
+      if (activeSubTab === "home") {
+        drawer.innerHTML = tabsHtml + extractPlayerTableHtml(data, homeLbl);
+        return;
+      }
+
+      let out = tabsHtml;
+
+      const wpList = data.winprobability || [];
+      if (wpList.length) {
+        const latest = wpList[wpList.length - 1];
+        const homePct = Math.round((latest.homeWinPercentage || 0.5) * 100);
+        const awayPct = 100 - homePct;
+        out += `
+          <div class="wp-bar-wrap">
+            <div class="wp-labels">
+              <span>${awayLbl} ${awayPct}%</span>
+              <span>Win Probability</span>
+              <span>${homeLbl} ${homePct}%</span>
+            </div>
+            <div class="wp-bar"><div class="wp-fill" style="width:${awayPct}%"></div></div>
+          </div>
+        `;
+      }
+
+      out += extractTeamStatsTable(data, awayLbl, homeLbl);
+
+      const leaders = data.leaders || [];
+      const leaderLines = [];
+      leaders.forEach(teamBlock => {
+        const tAbbr = teamBlock.team?.abbreviation || "";
+        const topCat = (teamBlock.leaders || [])[0];
+        const topAth = topCat && (topCat.leaders || [])[0];
+        if (topAth) {
+          leaderLines.push(`<strong>${tAbbr}:</strong> ${topAth.athlete?.shortName || ""} (${topAth.displayValue || ""})`);
+        }
+      });
+
+      out += `<div class="drawer-subhead">Top Performers</div>`;
+      out += leaderLines.length
+        ? leaderLines.join("<br/>")
+        : "Individual stat leaders not yet posted for this matchup.";
+
+      drawer.innerHTML = out;
+    }
+
+    function setDrawerTab(eventId, subTab) {
+      state.drawerTab[eventId] = subTab;
+      renderDrawerBody(eventId);
+    }
+
     async function toggleBoxScore(eventId, sport, leaguePath) {
       const drawer = document.getElementById(`box-${eventId}`);
       if (!drawer) return;
@@ -1228,58 +1395,14 @@
         return;
       }
       drawer.classList.add("open");
-      drawer.innerHTML = "Loading box stats, leaders & win probability...";
+      drawer.innerHTML = "Loading box stats, players & win probability...";
 
       try {
         if (!state.summaryCache[eventId]) {
           const res = await fetch(`https://site.api.espn.com/apis/site/v2/sports/${sport}/${leaguePath}/summary?event=${eventId}`);
           state.summaryCache[eventId] = await res.json();
         }
-        const data = state.summaryCache[eventId];
-        const gameObj = state.games.find(x => x.id === eventId);
-        const awayLbl = gameObj ? gameObj.away.abbr : "Away";
-        const homeLbl = gameObj ? gameObj.home.abbr : "Home";
-        let out = "";
-
-        // Win Probability
-        const wpList = data.winprobability || [];
-        if (wpList.length) {
-          const latest = wpList[wpList.length - 1];
-          const homePct = Math.round((latest.homeWinPercentage || 0.5) * 100);
-          const awayPct = 100 - homePct;
-          out += `
-            <div class="wp-bar-wrap">
-              <div class="wp-labels">
-                <span>${awayLbl} ${awayPct}%</span>
-                <span>Win Probability</span>
-                <span>${homeLbl} ${homePct}%</span>
-              </div>
-              <div class="wp-bar"><div class="wp-fill" style="width:${awayPct}%"></div></div>
-            </div>
-          `;
-        }
-
-        // Team Box Stats
-        out += extractTeamStatsTable(data, awayLbl, homeLbl);
-
-        // Individual Leaders
-        const leaders = data.leaders || [];
-        const leaderLines = [];
-        leaders.forEach(teamBlock => {
-          const tAbbr = teamBlock.team?.abbreviation || "";
-          const topCat = (teamBlock.leaders || [])[0];
-          const topAth = topCat && (topCat.leaders || [])[0];
-          if (topAth) {
-            leaderLines.push(`<strong>${tAbbr}:</strong> ${topAth.athlete?.shortName || ""} (${topAth.displayValue || ""})`);
-          }
-        });
-
-        out += `<div class="drawer-subhead">Top Performers</div>`;
-        out += leaderLines.length
-          ? leaderLines.join("<br/>")
-          : "Individual stat leaders not yet posted for this matchup.";
-
-        drawer.innerHTML = out;
+        renderDrawerBody(eventId);
       } catch (e) {
         drawer.innerHTML = "Unable to load live box score right now.";
       }
@@ -1312,7 +1435,7 @@
         try {
           const [schedRes, standRes] = await Promise.all([
             fetch(`https://site.api.espn.com/apis/site/v2/sports/${team.sport}/${team.league}/teams/${team.id}/schedule`),
-            fetch(`https://site.api.espn.com/apis/v2/sports/${team.sport}/${team.league}/standings`)
+            fetch(`https://site.api.espn.com/apis/site/v2/sports/${team.sport}/${team.league}/standings`)
           ]);
           const schedData = await schedRes.json();
           const standData = await standRes.json();
