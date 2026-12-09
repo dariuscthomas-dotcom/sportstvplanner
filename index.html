@@ -295,6 +295,7 @@
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
       gap: 11px;
+      align-items: start;
     }
     .game-card {
       background: var(--surface);
@@ -305,6 +306,11 @@
       flex-direction: column;
       gap: 10px;
       transition: border-color 0.15s ease;
+    }
+    @media (min-width: 780px) {
+      .game-card.drawer-expanded {
+        grid-column: span 2;
+      }
     }
     .game-card:hover { border-color: var(--border-hover); }
     .game-card.my-team { border-left: 3px solid var(--gold); }
@@ -394,26 +400,26 @@
       background: var(--bg);
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 10px;
-      font-size: 0.79rem;
+      padding: 12px;
+      font-size: 0.8rem;
       color: #cbd5e1;
       line-height: 1.45;
     }
     .box-drawer.open { display: block; }
     .drawer-tabs {
       display: flex;
-      gap: 5px;
-      margin-bottom: 9px;
-      padding-bottom: 7px;
+      gap: 6px;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
       border-bottom: 1px solid #1e2430;
     }
     .drawer-tab {
-      padding: 3px 8px;
+      padding: 4px 10px;
       border-radius: 5px;
       border: 1px solid var(--border);
       background: var(--surface);
       color: var(--muted);
-      font-size: 0.7rem;
+      font-size: 0.74rem;
       font-weight: 700;
       cursor: pointer;
     }
@@ -451,17 +457,17 @@
     .team-stats-table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 0.76rem;
+      font-size: 0.78rem;
       margin-bottom: 4px;
     }
     .team-stats-table th {
       color: var(--muted);
       font-weight: 700;
-      padding: 2px 4px;
+      padding: 3px 6px;
       border-bottom: 1px solid #1e2430;
     }
     .team-stats-table td {
-      padding: 3px 4px;
+      padding: 4px 6px;
       border-bottom: 1px solid #161b24;
     }
     .team-stats-table td:nth-child(1),
@@ -473,28 +479,24 @@
 
     .player-table-wrap {
       overflow-x: auto;
-      max-height: 220px;
-      overflow-y: auto;
     }
     .player-table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 0.73rem;
+      font-size: 0.78rem;
       white-space: nowrap;
     }
     .player-table th {
-      position: sticky;
-      top: 0;
       background: var(--surface);
       color: var(--muted);
       font-weight: 700;
-      padding: 4px 6px;
+      padding: 5px 8px;
       border-bottom: 1px solid var(--border);
       text-align: right;
     }
     .player-table th:first-child { text-align: left; }
     .player-table td {
-      padding: 4px 6px;
+      padding: 5px 8px;
       border-bottom: 1px solid #161b24;
       text-align: right;
       font-variant-numeric: tabular-nums;
@@ -1109,7 +1111,7 @@
       }).join("");
 
       return `
-        <div class="game-card ${g.isMyTeam ? "my-team" : ""} ${g.crunch ? "crunch-card" : ""}">
+        <div class="game-card ${g.isMyTeam ? "my-team" : ""} ${g.crunch ? "crunch-card" : ""}" id="card-${g.id}">
           <div class="gc-top">
             <div class="gc-badges">
               <span class="tag ${leagueCls}">${g.league}</span>
@@ -1389,12 +1391,15 @@
 
     async function toggleBoxScore(eventId, sport, leaguePath) {
       const drawer = document.getElementById(`box-${eventId}`);
+      const card = document.getElementById(`card-${eventId}`);
       if (!drawer) return;
       if (drawer.classList.contains("open")) {
         drawer.classList.remove("open");
+        if (card) card.classList.remove("drawer-expanded");
         return;
       }
       drawer.classList.add("open");
+      if (card) card.classList.add("drawer-expanded");
       drawer.innerHTML = "Loading box stats, players & win probability...";
 
       try {
@@ -1435,7 +1440,7 @@
         try {
           const [schedRes, standRes] = await Promise.all([
             fetch(`https://site.api.espn.com/apis/site/v2/sports/${team.sport}/${team.league}/teams/${team.id}/schedule`),
-            fetch(`https://site.api.espn.com/apis/site/v2/sports/${team.sport}/${team.league}/standings`)
+            fetch(`https://site.api.espn.com/apis/v2/sports/${team.sport}/${team.league}/standings`)
           ]);
           const schedData = await schedRes.json();
           const standData = await standRes.json();
