@@ -70,13 +70,18 @@
       font-size: 0.8rem;
       font-weight: 500;
       cursor: pointer;
+      white-space: nowrap;
     }
     .btn-sm:hover { background: var(--surface-hover); border-color: var(--border-hover); }
+    .btn-sm.active-date {
+      border-color: var(--accent);
+      background: rgba(59, 130, 246, 0.14);
+      color: #93c5fd;
+      font-weight: 700;
+    }
 
     /* Persistent 3-TV Deck */
-    .tv-deck-wrap {
-      margin-bottom: 18px;
-    }
+    .tv-deck-wrap { margin-bottom: 18px; }
     .tv-deck-header {
       display: flex;
       justify-content: space-between;
@@ -160,7 +165,7 @@
       gap: 8px;
       border-bottom: 1px solid var(--border);
       padding-bottom: 12px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
       flex-wrap: wrap;
     }
     .tab-btn {
@@ -189,12 +194,10 @@
       font-size: 0.75rem;
     }
 
-    /* Filter Bar */
-    .filter-bar {
+    /* Filter & Date Bars */
+    .controls-stack {
       display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
+      flex-direction: column;
       gap: 10px;
       margin-bottom: 16px;
     }
@@ -216,7 +219,64 @@
       border-color: var(--text);
       font-weight: 600;
     }
-    .date-nav { display: flex; gap: 6px; align-items: center; }
+    .date-strip {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+
+    /* Live Crunch-Time Auto-Banner */
+    .crunch-banner {
+      background: linear-gradient(135deg, rgba(127, 29, 29, 0.35), rgba(22, 27, 36, 0.95));
+      border: 1px solid rgba(239, 68, 68, 0.5);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 18px;
+      display: none;
+    }
+    .crunch-banner.visible { display: block; }
+    .crunch-banner-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #fca5a5;
+    }
+    .crunch-strip {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+    .crunch-chip {
+      background: var(--bg);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      border-radius: 8px;
+      padding: 8px 11px;
+      min-width: 225px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .crunch-chip-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.84rem;
+      font-weight: 700;
+    }
+    .crunch-chip-sub {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
 
     /* Time Windows & Game Cards */
     .window-group { margin-bottom: 22px; }
@@ -275,7 +335,7 @@
     .tag.league-nhl { background: #312e81; color: #c7d2fe; }
     .tag.nat-tv { background: #3730a3; color: #e0e7ff; }
     .tag.crunch-tag { background: #7f1d1d; color: #fecaca; }
-    .gc-status { color: var(--muted); font-weight: 600; }
+    .gc-status { color: var(--muted); font-weight: 600; text-align: right; }
     .gc-status.live { color: var(--green); }
 
     .team-rows { display: flex; flex-direction: column; gap: 6px; }
@@ -328,19 +388,19 @@
     }
     .box-btn:hover { text-decoration: underline; }
 
-    /* Expandable Box Score Drawer */
+    /* Expandable Box Score & Team Stats Drawer */
     .box-drawer {
       display: none;
       background: var(--bg);
       border: 1px solid var(--border);
       border-radius: 7px;
       padding: 10px;
-      font-size: 0.8rem;
+      font-size: 0.79rem;
       color: #cbd5e1;
       line-height: 1.45;
     }
     .box-drawer.open { display: block; }
-    .wp-bar-wrap { margin-bottom: 8px; }
+    .wp-bar-wrap { margin-bottom: 10px; }
     .wp-labels {
       display: flex;
       justify-content: space-between;
@@ -356,6 +416,38 @@
       display: flex;
     }
     .wp-fill { background: var(--accent); height: 100%; }
+    .drawer-subhead {
+      font-size: 0.69rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin: 8px 0 4px;
+      border-top: 1px solid #1e2430;
+      padding-top: 6px;
+    }
+    .team-stats-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.76rem;
+      margin-bottom: 4px;
+    }
+    .team-stats-table th {
+      color: var(--muted);
+      font-weight: 700;
+      padding: 2px 4px;
+      border-bottom: 1px solid #1e2430;
+    }
+    .team-stats-table td {
+      padding: 3px 4px;
+      border-bottom: 1px solid #161b24;
+    }
+    .team-stats-table td:nth-child(1),
+    .team-stats-table th:nth-child(1) { text-align: left; }
+    .team-stats-table td:nth-child(2),
+    .team-stats-table th:nth-child(2) { text-align: center; color: var(--muted); }
+    .team-stats-table td:nth-child(3),
+    .team-stats-table th:nth-child(3) { text-align: right; }
 
     /* Tab 3: Core Teams & Standings */
     .attending-banner {
@@ -515,7 +607,16 @@
 
   <!-- TAB 1: TONIGHT'S TV GUIDE -->
   <main id="view-guide">
-    <div class="filter-bar">
+    <!-- Auto-Surfaced Live & Close Banner -->
+    <section class="crunch-banner" id="crunch-banner">
+      <div class="crunch-banner-head">
+        <span>Live & Close Right Now (Crunch Time)</span>
+        <span id="crunch-banner-count"></span>
+      </div>
+      <div class="crunch-strip" id="crunch-strip"></div>
+    </section>
+
+    <div class="controls-stack">
       <div class="pills" id="guide-pills">
         <button class="pill active" data-filter="all">All Slate</button>
         <button class="pill" data-filter="my-teams">My Teams</button>
@@ -525,11 +626,7 @@
         <button class="pill" data-filter="NCAAF">College Football</button>
         <button class="pill" data-filter="CAR">Hurricanes</button>
       </div>
-      <div class="date-nav">
-        <button class="btn-sm date-btn" data-offset="-1">Yesterday</button>
-        <button class="btn-sm date-btn" data-offset="0" style="border-color:var(--accent);">Today</button>
-        <button class="btn-sm date-btn" data-offset="1">Tomorrow</button>
-      </div>
+      <div class="date-strip" id="date-strip"></div>
     </div>
     <div id="guide-content"></div>
   </main>
@@ -566,7 +663,6 @@
       { key: "CAR_NHL", sport: "hockey", league: "nhl", leagueLabel: "NHL", id: "7", abbr: "CAR", name: "Carolina Hurricanes", divKeyword: "Metropolitan" }
     ];
 
-    // Normalized national cable & streaming networks (ignores regional sports nets)
     const NATIONAL_MAP = [
       { match: /PRIME VIDEO|AMAZON/i, label: "Prime Video" },
       { match: /PEACOCK/i, label: "Peacock" },
@@ -604,6 +700,7 @@
     let state = {
       activeTab: "guide",
       guideFilter: "all",
+      dateMode: "single", // "single" or "week"
       dateOffset: 0,
       games: [],
       tvSlots: JSON.parse(localStorage.getItem("darius_tv_slots_v1") || "[null, null, null]"),
@@ -611,6 +708,36 @@
       summaryCache: {},
       hubLoaded: false
     };
+
+    function buildDateStrip() {
+      const strip = document.getElementById("date-strip");
+      const offsets = [-1, 0, 1, 2, 3, 4, 5, 6];
+      const buttonsHtml = offsets.map(off => {
+        let label = "";
+        if (off === -1) label = "Yesterday";
+        else if (off === 0) label = "Today";
+        else if (off === 1) label = "Tomorrow";
+        else {
+          const d = new Date();
+          d.setDate(d.getDate() + off);
+          label = d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+        }
+        const isActive = state.dateMode === "single" && state.dateOffset === off;
+        return `<button class="btn-sm date-btn ${isActive ? "active-date" : ""}" data-mode="single" data-offset="${off}">${label}</button>`;
+      }).join("");
+
+      const weekActive = state.dateMode === "week";
+      strip.innerHTML = buttonsHtml + `<button class="btn-sm date-btn ${weekActive ? "active-date" : ""}" data-mode="week" data-offset="0">Next 7 Days</button>`;
+
+      strip.querySelectorAll(".date-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.dateMode = btn.dataset.mode;
+          state.dateOffset = Number(btn.dataset.offset);
+          buildDateStrip();
+          loadAllScoreboards();
+        });
+      });
+    }
 
     function getCleanBroadcast(comp, leagueLabel) {
       const rawNames = [];
@@ -654,17 +781,32 @@
       return `${y}${m}${day}`;
     }
 
-    function formatESTTime(isoStr) {
+    function getDateRangeParam() {
+      if (state.dateMode === "week") {
+        return `${getTargetDateStr(0)}-${getTargetDateStr(6)}`;
+      }
+      return getTargetDateStr(state.dateOffset);
+    }
+
+    function formatESTTime(isoStr, includeDay = false) {
       if (!isoStr) return "TBD";
       const d = new Date(isoStr);
-      return d.toLocaleTimeString("en-US", {
+      const timePart = d.toLocaleTimeString("en-US", {
         timeZone: "America/New_York",
         hour: "numeric",
         minute: "2-digit"
       }) + " EST";
+      if (!includeDay) return timePart;
+      const dayPart = d.toLocaleDateString("en-US", {
+        timeZone: "America/New_York",
+        weekday: "short",
+        month: "short",
+        day: "numeric"
+      });
+      return `${dayPart} • ${timePart}`;
     }
 
-    function getESTHourBucket(isoStr) {
+    function getESTBucketLabel(isoStr, includeDate = false) {
       if (!isoStr) return "TBD";
       const d = new Date(isoStr);
       const hourStr = d.toLocaleTimeString("en-US", {
@@ -673,7 +815,15 @@
         hour12: true
       });
       const parts = hourStr.split(" ");
-      return `${parts[0]}:00 ${parts[1]} EST Window`;
+      const win = `${parts[0]}:00 ${parts[1]} EST Window`;
+      if (!includeDate) return win;
+      const dayPart = d.toLocaleDateString("en-US", {
+        timeZone: "America/New_York",
+        weekday: "long",
+        month: "short",
+        day: "numeric"
+      });
+      return `${dayPart} — ${win}`;
     }
 
     function isCoreTeamGame(league, awayAbbr, homeAbbr, awayName, homeName) {
@@ -694,9 +844,9 @@
       return false;
     }
 
-    async function fetchLeagueScoreboard(sport, leaguePath, leagueLabel, dateStr, filterCarOnly = false) {
-      const extra = leaguePath === "college-football" ? "&groups=80&limit=100" : "";
-      const url = `https://site.api.espn.com/apis/site/v2/sports/${sport}/${leaguePath}/scoreboard?dates=${dateStr}${extra}`;
+    async function fetchLeagueScoreboard(sport, leaguePath, leagueLabel, dateParam, filterCarOnly = false) {
+      const extra = leaguePath === "college-football" ? "&groups=80&limit=150" : "&limit=150";
+      const url = `https://site.api.espn.com/apis/site/v2/sports/${sport}/${leaguePath}/scoreboard?dates=${dateParam}${extra}`;
       try {
         const res = await fetch(url);
         if (!res.ok) return [];
@@ -725,7 +875,7 @@
           const statusType = statusObj.type || {};
           const gameState = statusType.state || "pre";
           const statusDetail = gameState === "pre"
-            ? formatESTTime(ev.date)
+            ? formatESTTime(ev.date, state.dateMode === "week")
             : (statusType.shortDetail || statusType.detail || "Live");
 
           const gameObj = {
@@ -766,12 +916,13 @@
     }
 
     async function loadAllScoreboards() {
-      const dateStr = getTargetDateStr(state.dateOffset);
+      const dateParam = getDateRangeParam();
+      document.getElementById("last-updated").textContent = "Syncing live feeds...";
       const [nfl, nba, ncaaf, carNhl] = await Promise.all([
-        fetchLeagueScoreboard("football", "nfl", "NFL", dateStr, false),
-        fetchLeagueScoreboard("basketball", "nba", "NBA", dateStr, false),
-        fetchLeagueScoreboard("football", "college-football", "NCAAF", dateStr, false),
-        fetchLeagueScoreboard("hockey", "nhl", "NHL", dateStr, true)
+        fetchLeagueScoreboard("football", "nfl", "NFL", dateParam, false),
+        fetchLeagueScoreboard("basketball", "nba", "NBA", dateParam, false),
+        fetchLeagueScoreboard("football", "college-football", "NCAAF", dateParam, false),
+        fetchLeagueScoreboard("hockey", "nhl", "NHL", dateParam, true)
       ]);
 
       state.games = [...nfl, ...nba, ...ncaaf, ...carNhl];
@@ -779,6 +930,7 @@
         `Updated ${new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", second: "2-digit" })}`;
 
       renderTVDeck();
+      renderCrunchBanner();
       renderGuide();
       renderRadar();
     }
@@ -790,6 +942,7 @@
       state.tvSlots[slotIdx] = g;
       localStorage.setItem("darius_tv_slots_v1", JSON.stringify(state.tvSlots));
       renderTVDeck();
+      renderCrunchBanner();
       renderGuide();
       renderRadar();
     }
@@ -798,6 +951,7 @@
       state.tvSlots[slotIdx] = null;
       localStorage.setItem("darius_tv_slots_v1", JSON.stringify(state.tvSlots));
       renderTVDeck();
+      renderCrunchBanner();
       renderGuide();
       renderRadar();
     }
@@ -820,9 +974,7 @@
           `;
         }
 
-        const scoreStr = g.state === "pre"
-          ? ""
-          : `${g.away.score} - ${g.home.score}`;
+        const scoreStr = g.state === "pre" ? "" : `${g.away.score} - ${g.home.score}`;
 
         return `
           <div class="tv-slot occupied ${g.crunch ? "crunch" : ""}">
@@ -838,6 +990,41 @@
               <span>${g.statusDetail}</span>
               <span class="tag">${g.network}</span>
             </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderCrunchBanner() {
+      const banner = document.getElementById("crunch-banner");
+      const strip = document.getElementById("crunch-strip");
+      const crunchGames = state.games.filter(g => g.crunch);
+
+      if (!crunchGames.length) {
+        banner.classList.remove("visible");
+        strip.innerHTML = "";
+        return;
+      }
+
+      banner.classList.add("visible");
+      document.getElementById("crunch-banner-count").textContent = `${crunchGames.length} tight game${crunchGames.length > 1 ? "s" : ""}`;
+      strip.innerHTML = crunchGames.map(g => {
+        const slotBtns = [0, 1, 2].map(idx => {
+          const isAssigned = state.tvSlots[idx] && state.tvSlots[idx].id === g.id;
+          return `<button class="assign-btn ${isAssigned ? "assigned" : ""}" onclick="assignTV(${idx}, '${g.id}')">TV ${idx + 1}</button>`;
+        }).join("");
+
+        return `
+          <div class="crunch-chip">
+            <div class="crunch-chip-top">
+              <span>${g.away.abbr} ${g.away.score} - ${g.home.score} ${g.home.abbr}</span>
+              <span class="tag crunch-tag">${g.league}</span>
+            </div>
+            <div class="crunch-chip-sub">
+              <span>${g.statusDetail}</span>
+              <span>${g.network}</span>
+            </div>
+            <div class="tv-assign-btns">${slotBtns}</div>
           </div>
         `;
       }).join("");
@@ -898,7 +1085,7 @@
 
           <div class="gc-footer">
             <div class="tv-assign-btns">${slotBtns}</div>
-            ${g.state !== "pre" ? `<button class="box-btn" onclick="toggleBoxScore('${g.id}', '${g.sport}', '${g.leaguePath}')">Leaders & Win %</button>` : ""}
+            ${g.state !== "pre" ? `<button class="box-btn" onclick="toggleBoxScore('${g.id}', '${g.sport}', '${g.leaguePath}')">Stats & Leaders</button>` : ""}
           </div>
           <div class="box-drawer" id="box-${g.id}"></div>
         </div>
@@ -918,12 +1105,13 @@
       const container = document.getElementById("guide-content");
 
       if (!filtered.length) {
-        container.innerHTML = `<div class="empty-state">No games scheduled for this filter and date.</div>`;
+        container.innerHTML = `<div class="empty-state">No games scheduled for this filter and date window.</div>`;
         return;
       }
 
       const pinned = sortGamesByPriority(filtered.filter(g => g.isMyTeam));
       const others = filtered.filter(g => !g.isMyTeam);
+      const isWeek = state.dateMode === "week";
 
       let html = "";
       if (pinned.length) {
@@ -937,7 +1125,7 @@
 
       const buckets = {};
       others.forEach(g => {
-        const b = getESTHourBucket(g.dateIso);
+        const b = getESTBucketLabel(g.dateIso, isWeek);
         if (!buckets[b]) buckets[b] = [];
         buckets[b].push(g);
       });
@@ -990,6 +1178,48 @@
       container.innerHTML = `<div class="games-grid">${radarGames.map(renderGameCard).join("")}</div>`;
     }
 
+    function extractTeamStatsTable(data, awayAbbr, homeAbbr) {
+      const boxTeams = data.boxscore?.teams || [];
+      if (boxTeams.length < 2) return "";
+
+      const awayObj = boxTeams.find(t => t.team?.abbreviation === awayAbbr) || boxTeams[0];
+      const homeObj = boxTeams.find(t => t.team?.abbreviation === homeAbbr) || boxTeams[1];
+      const awayStats = awayObj.statistics || [];
+      const homeStats = homeObj.statistics || [];
+      if (!awayStats.length || !homeStats.length) return "";
+
+      const wanted = [
+        "fieldGoalPct", "threePointFieldGoalPct", "freeThrowPct", "totalRebounds", "assists", "turnovers",
+        "totalYards", "passingYards", "rushingYards", "firstDowns", "possessionTime",
+        "shotsOnGoal", "powerPlayGoals", "hits", "faceoffPercent"
+      ];
+
+      const rows = [];
+      for (const key of wanted) {
+        const aStat = awayStats.find(s => s.name === key);
+        const hStat = homeStats.find(s => s.name === key);
+        if (aStat && hStat) {
+          rows.push(`
+            <tr>
+              <td>${aStat.displayValue}</td>
+              <td>${aStat.label || key}</td>
+              <td>${hStat.displayValue}</td>
+            </tr>
+          `);
+        }
+        if (rows.length >= 5) break;
+      }
+
+      if (!rows.length) return "";
+      return `
+        <div class="drawer-subhead">Team Box Stats</div>
+        <table class="team-stats-table">
+          <thead><tr><th>${awayAbbr}</th><th>Stat</th><th>${homeAbbr}</th></tr></thead>
+          <tbody>${rows.join("")}</tbody>
+        </table>
+      `;
+    }
+
     async function toggleBoxScore(eventId, sport, leaguePath) {
       const drawer = document.getElementById(`box-${eventId}`);
       if (!drawer) return;
@@ -998,7 +1228,7 @@
         return;
       }
       drawer.classList.add("open");
-      drawer.innerHTML = "Loading stat leaders & win probability...";
+      drawer.innerHTML = "Loading box stats, leaders & win probability...";
 
       try {
         if (!state.summaryCache[eventId]) {
@@ -1006,16 +1236,17 @@
           state.summaryCache[eventId] = await res.json();
         }
         const data = state.summaryCache[eventId];
+        const gameObj = state.games.find(x => x.id === eventId);
+        const awayLbl = gameObj ? gameObj.away.abbr : "Away";
+        const homeLbl = gameObj ? gameObj.home.abbr : "Home";
         let out = "";
 
+        // Win Probability
         const wpList = data.winprobability || [];
         if (wpList.length) {
           const latest = wpList[wpList.length - 1];
           const homePct = Math.round((latest.homeWinPercentage || 0.5) * 100);
           const awayPct = 100 - homePct;
-          const gameObj = state.games.find(x => x.id === eventId);
-          const awayLbl = gameObj ? gameObj.away.abbr : "Away";
-          const homeLbl = gameObj ? gameObj.home.abbr : "Home";
           out += `
             <div class="wp-bar-wrap">
               <div class="wp-labels">
@@ -1028,6 +1259,10 @@
           `;
         }
 
+        // Team Box Stats
+        out += extractTeamStatsTable(data, awayLbl, homeLbl);
+
+        // Individual Leaders
         const leaders = data.leaders || [];
         const leaderLines = [];
         leaders.forEach(teamBlock => {
@@ -1039,9 +1274,10 @@
           }
         });
 
+        out += `<div class="drawer-subhead">Top Performers</div>`;
         out += leaderLines.length
           ? leaderLines.join("<br/>")
-          : "Detailed stat leaders not yet posted for this matchup.";
+          : "Individual stat leaders not yet posted for this matchup.";
 
         drawer.innerHTML = out;
       } catch (e) {
@@ -1206,15 +1442,6 @@
       });
     });
 
-    document.querySelectorAll(".date-btn").forEach(btn => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".date-btn").forEach(b => b.style.borderColor = "var(--border)");
-        btn.style.borderColor = "var(--accent)";
-        state.dateOffset = Number(btn.dataset.offset);
-        loadAllScoreboards();
-      });
-    });
-
     document.getElementById("refresh-btn").addEventListener("click", () => {
       state.summaryCache = {};
       loadAllScoreboards();
@@ -1224,6 +1451,7 @@
       state.tvSlots = [null, null, null];
       localStorage.setItem("darius_tv_slots_v1", JSON.stringify(state.tvSlots));
       renderTVDeck();
+      renderCrunchBanner();
       renderGuide();
       renderRadar();
     });
@@ -1253,6 +1481,7 @@
       }
     }, 45000);
 
+    buildDateStrip();
     renderAttendingList();
     loadAllScoreboards();
 
