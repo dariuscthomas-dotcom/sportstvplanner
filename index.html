@@ -338,9 +338,7 @@
       line-height: 1.45;
     }
     .box-drawer.open { display: block; }
-    .wp-bar-wrap {
-      margin-bottom: 8px;
-    }
+    .wp-bar-wrap { margin-bottom: 8px; }
     .wp-labels {
       display: flex;
       justify-content: space-between;
@@ -566,10 +564,34 @@
       { key: "CAR_NHL", sport: "hockey", league: "nhl", leagueLabel: "NHL", id: "7", abbr: "CAR", name: "Carolina Hurricanes", divKeyword: "Metropolitan" }
     ];
 
-    const NATIONAL_NETWORKS = [
-      "ESPN", "ESPN2", "ABC", "TNT", "TBS", "TRUTV", "NBC", "PEACOCK",
-      "CBS", "FOX", "FS1", "PRIME VIDEO", "AMAZON", "NFLN", "NFL NETWORK",
-      "NBATV", "NBA TV", "NHLN", "NHL NETWORK"
+    // Normalized national cable & streaming networks (ignores regional sports nets)
+    const NATIONAL_MAP = [
+      { match: /PRIME VIDEO|AMAZON/i, label: "Prime Video" },
+      { match: /PEACOCK/i, label: "Peacock" },
+      { match: /ESPN\+/i, label: "ESPN+" },
+      { match: /ESPN2/i, label: "ESPN2" },
+      { match: /ESPNU/i, label: "ESPNU" },
+      { match: /\bESPN\b/i, label: "ESPN" },
+      { match: /\bABC\b/i, label: "ABC" },
+      { match: /\bTNT\b/i, label: "TNT" },
+      { match: /\bTBS\b/i, label: "TBS" },
+      { match: /TRUTV/i, label: "truTV" },
+      { match: /\bNBC\b/i, label: "NBC" },
+      { match: /\bCBS\b/i, label: "CBS" },
+      { match: /\bFOX\b/i, label: "FOX" },
+      { match: /\bFS1\b/i, label: "FS1" },
+      { match: /\bFS2\b/i, label: "FS2" },
+      { match: /NFL\s*NET|NFLN/i, label: "NFL Network" },
+      { match: /NBA\s*TV|NBATV/i, label: "NBA TV" },
+      { match: /NHL\s*NET|NHLN/i, label: "NHL Network" },
+      { match: /NETFLIX/i, label: "Netflix" },
+      { match: /APPLE\s*TV/i, label: "Apple TV+" },
+      { match: /MAX\b/i, label: "Max" },
+      { match: /PARAMOUNT/i, label: "Paramount+" },
+      { match: /BTN|BIG TEN/i, label: "BTN" },
+      { match: /SECN|SEC NETWORK/i, label: "SEC Network" },
+      { match: /ACCN|ACC NETWORK/i, label: "ACC Network" },
+      { match: /CBSSN/i, label: "CBS Sports Net" }
     ];
 
     const DEFAULT_ATTENDING = [
@@ -587,6 +609,40 @@
       summaryCache: {},
       hubLoaded: false
     };
+
+    function getCleanBroadcast(comp, leagueLabel) {
+      const rawNames = [];
+      (comp?.broadcasts || []).forEach(b => {
+        if (!b.market || b.market === "national") {
+          (b.names || []).forEach(n => rawNames.push(n));
+        }
+      });
+      (comp?.geoBroadcasts || []).forEach(gb => {
+        if (gb.market?.type === "National" && gb.media?.shortName) {
+          rawNames.push(gb.media.shortName);
+        }
+      });
+
+      const found = [];
+      for (const raw of rawNames) {
+        for (const entry of NATIONAL_MAP) {
+          if (entry.match.test(raw) && !found.includes(entry.label)) {
+            found.push(entry.label);
+            break;
+          }
+        }
+      }
+
+      if (found.length) {
+        return { network: found.slice(0, 2).join(" / "), isNational: true };
+      }
+
+      // Clean out-of-market streaming defaults when no national cable/app carries the game
+      if (leagueLabel === "NBA") return { network: "League Pass", isNational: false };
+      if (leagueLabel === "NHL") return { network: "ESPN+ / Out-of-Market", isNational: false };
+      if (leagueLabel === "NFL") return { network: "Sunday Ticket / Local", isNational: false };
+      return { network: "ESPN+ / Local", isNational: false };
+    }
 
     function getTargetDateStr(offsetDays) {
       const d = new Date();
@@ -663,17 +719,11 @@
           // NHL filter: only keep Carolina Hurricanes
           if (filterCarOnly && homeAbbr !== "CAR" && awayAbbr !== "CAR") continue;
 
-          const broadcasts = [];
-          (comp.broadcasts || []).forEach(b => (b.names || []).forEach(n => broadcasts.push(n)));
-          (comp.geoBroadcasts || []).forEach(gb => {
-            if (gb.media?.shortName) broadcasts.push(gb.media.shortName);
-          });
-          const uniqueNet = [...new Set(broadcasts)].join(" / ") || "League Pass / Local";
-          const isNational = NATIONAL_NETWORKS.some(n => uniqueNet.toUpperCase().includes(n));
+          const { network, isNational } = getCleanBroadcast(comp, leagueLabel);
 
           const statusObj = comp.status || ev.status || {};
           const statusType = statusObj.type || {};
-          const gameState = statusType.state || "pre"; // pre, in, post
+          const gameState = statusType.state || "pre";
           const statusDetail = gameState === "pre"
             ? formatESTTime(ev.date)
             : (statusType.shortDetail || statusType.detail || "Live");
@@ -688,7 +738,7 @@
             period: statusObj.period || 0,
             clock: statusObj.displayClock || "",
             statusDetail,
-            network: uniqueNet,
+            network,
             isNational,
             isMyTeam: isCoreTeamGame(leagueLabel, awayAbbr, homeAbbr, awayName, homeName),
             away: {
@@ -736,7 +786,6 @@
     function assignTV(slotIdx, gameId) {
       const g = state.games.find(x => x.id === gameId);
       if (!g) return;
-      // Remove if already on another slot
       state.tvSlots = state.tvSlots.map(s => (s && s.id === gameId ? null : s));
       state.tvSlots[slotIdx] = g;
       localStorage.setItem("darius_tv_slots_v1", JSON.stringify(state.tvSlots));
@@ -886,7 +935,6 @@
         `;
       }
 
-      // Group remaining games by EST time window, sorted internally by league priority
       const buckets = {};
       others.forEach(g => {
         const b = getESTHourBucket(g.dateIso);
@@ -924,7 +972,6 @@
         return false;
       });
 
-      // Sort: Crunch-time first, then My Teams, then Live before Starting Soon, then League Priority
       radarGames.sort((a, b) => {
         if (a.crunch !== b.crunch) return a.crunch ? -1 : 1;
         if (a.isMyTeam !== b.isMyTeam) return a.isMyTeam ? -1 : 1;
@@ -961,7 +1008,6 @@
         const data = state.summaryCache[eventId];
         let out = "";
 
-        // Win Probability
         const wpList = data.winprobability || [];
         if (wpList.length) {
           const latest = wpList[wpList.length - 1];
@@ -982,7 +1028,6 @@
           `;
         }
 
-        // Stat Leaders
         const leaders = data.leaders || [];
         const leaderLines = [];
         leaders.forEach(teamBlock => {
@@ -1043,7 +1088,6 @@
           const recordSummary = schedData.team?.recordSummary || "";
           const logo = schedData.team?.logos?.[0]?.href || "";
 
-          // Extract relevant division/conference table
           let standingsRows = [];
           function findStandingsGroup(node) {
             if (!node) return;
@@ -1077,11 +1121,11 @@
             const isHome = (comp?.competitors || []).find(c => c.team?.abbreviation === team.abbr)?.homeAway === "home";
             const prefix = isHome ? "vs" : "@";
             const dLabel = new Date(ev.date).toLocaleDateString("en-US", { month: "short", day: "numeric" });
-            const net = comp?.broadcasts?.[0]?.names?.[0] || "Local / Stream";
+            const { network } = getCleanBroadcast(comp, team.leagueLabel);
             return `
               <div class="mini-row">
                 <span><strong>${dLabel}</strong> ${prefix} ${opp?.team?.shortDisplayName || "TBD"}</span>
-                <span class="tag">${net}</span>
+                <span class="tag">${network}</span>
               </div>
             `;
           }).join("");
@@ -1202,7 +1246,6 @@
       renderAttendingList();
     });
 
-    // Auto-refresh live scores every 45 seconds when any game is active
     setInterval(() => {
       if (state.games.some(g => g.state === "in")) {
         state.summaryCache = {};
