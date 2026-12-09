@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Darius Sports Command Center</title>
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#0d1015" />
   <style>
     :root {
       --bg: #0d1015;
@@ -637,7 +639,6 @@
         return { network: found.slice(0, 2).join(" / "), isNational: true };
       }
 
-      // Clean out-of-market streaming defaults when no national cable/app carries the game
       if (leagueLabel === "NBA") return { network: "League Pass", isNational: false };
       if (leagueLabel === "NHL") return { network: "ESPN+ / Out-of-Market", isNational: false };
       if (leagueLabel === "NFL") return { network: "Sunday Ticket / Local", isNational: false };
@@ -716,7 +717,6 @@
           const homeName = home.team?.shortDisplayName || home.team?.displayName || homeAbbr;
           const awayName = away.team?.shortDisplayName || away.team?.displayName || awayAbbr;
 
-          // NHL filter: only keep Carolina Hurricanes
           if (filterCarOnly && homeAbbr !== "CAR" && awayAbbr !== "CAR") continue;
 
           const { network, isNational } = getCleanBroadcast(comp, leagueLabel);
@@ -1255,6 +1255,12 @@
 
     renderAttendingList();
     loadAllScoreboards();
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("/sw.js").catch(() => {});
+      });
+    }
   </script>
 </body>
 </html>
